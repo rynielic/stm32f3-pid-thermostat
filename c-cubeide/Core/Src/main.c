@@ -19,13 +19,12 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 
-#include <stdio.h>
-#include <stdarg.h>
-#include <string.h>
-#include <stdbool.h>
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdbool.h>
+#include "stm32f3xx_ll_usart.h"
+#include "uart_rx.h"
+#include "uart_log.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -180,21 +179,6 @@ static bool read_temperature(int32_t *centi_c)
    	return false;
 }
 
-static void user_input_parse(uint8_t buffer, size_t len) {
-
-}
-
-/*
-static void user_input_read(uint8_t buffer, size_t len, uint8_t pByte) {
-	if (HAL_UART_Receive(&huart1, *buffer, len, 100) == HAL_UART_STATE_READY) {
-		uint8_t byte = buffer[pByte];
-		if (byte == '\n' || byte == '\r') {
-			user_input_parse(buffer, len);
-			buffer = {0};
-		}
-	}
-}
-*/
 
 /* USER CODE END PFP */
 
@@ -225,7 +209,6 @@ int main(void)
 
   /* Configure the system clock */
   SystemClock_Config();
-
   /* USER CODE BEGIN SysInit */
 
   /* USER CODE END SysInit */
@@ -238,9 +221,11 @@ int main(void)
   /* USER CODE BEGIN 2 */
 	HAL_TIM_Base_Start(&htim6);
 
-
 	int32_t centi_c;
+	char cmd[UART_RX_LINE_SIZE];
 
+	uart_rx_start();
+	uart_printf("uart_rx test ready\r\n");
 
 //	int total_errors = 0;
 //	const int iterations = 100000;
@@ -257,20 +242,31 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  while (1)
-  {
+	while(1) {
 
+		while (uart_rx_poll(cmd, sizeof(cmd)))
+		{
+			uart_printf("RX: [%s] drop=%lu err=%lu\r\n",
+				cmd,
+				(unsigned long)uart_rx_dropped(),
+				(unsigned long)uart_rx_errors()
+			);
+		}
+	  /*
 	  if (read_temperature(&centi_c)) {
-		  uart_printf("temp: %ld\r\n", (long)centi_c);
+		  uart_printf("\r\ntemp: %ld", (long)centi_c);
+		  uart_printf(" rx_dropped: %ld", (long)rx_dropped);
+		  uart_printf(" head: %ld", (long)head);
+		  uart_printf(" tail: %ld\r\n", (long)tail);
 	  }
 	  else {
 		  uart_printf("error!");
-	  }
+	  } */
 
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-  }
+	}
   /* USER CODE END 3 */
 }
 

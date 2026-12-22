@@ -1,6 +1,6 @@
 Debug/
 Release/
-test_pid
-test_crc8
+/test_*
 *.o
 *.elf
+AGENTS.md
