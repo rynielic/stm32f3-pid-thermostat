@@ -1,16 +1,17 @@
+#include "pid.h"
 #include <stdint.h>
 #include <stddef.h>
 
-#include "pid.h"
-
-static float float_clamp(float target, float low, float high){
+static float float_clamp(float target, float low, float high)
+{
 	if (target < low) return low;
 	if (target > high) return high;
 
 	return target;
 }
 
-struct Pid pid_new(float kp, float ki, float kd, float setpoint) {
+struct Pid pid_new(float kp, float ki, float kd, float setpoint)
+{
 	struct Pid pid = {
 		.kp = kp,
 		.ki = ki,
@@ -22,7 +23,8 @@ struct Pid pid_new(float kp, float ki, float kd, float setpoint) {
 	return pid;
 }
 
-float pid_output(struct Pid *pid, float current_temperature, float dt) {
+float pid_output(struct Pid *pid, float current_temperature, float dt)
+{
 	if (dt < 0.000001f){ // protection from division by zero
 		return 0.0f;
 	}

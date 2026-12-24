@@ -22,9 +22,9 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdbool.h>
-#include "stm32f3xx_ll_usart.h"
 #include "uart_rx.h"
 #include "uart_log.h"
+#include "ds18b20.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -60,125 +60,6 @@ static void MX_I2C1_Init(void);
 static void MX_USART1_UART_Init(void);
 static void MX_TIM6_Init(void);
 /* USER CODE BEGIN PFP */
-
-void delay_us(uint16_t delay)
-{
-	uint16_t start = TIM6->CNT;
-	uint16_t now = start;
-
-	while ((uint16_t)(now-start) < delay) {
-		now = TIM6->CNT;
-	}
-}
-
-// Reading the OneWire line`s state
-static bool read_line(GPIO_TypeDef* gpio, uint16_t pin)
-{
-	return HAL_GPIO_ReadPin(gpio, pin) == GPIO_PIN_SET;
-}
-
-// Onewire Bus init. Returns true if the sensor was found
-static bool ow_reset(void)
-{
-	HAL_GPIO_WritePin(GPIOC, DS18B20_Pin, GPIO_PIN_RESET);
-	delay_us(480);
-
-	HAL_GPIO_WritePin(GPIOC, DS18B20_Pin, GPIO_PIN_SET);
-	delay_us(70);
-
-	bool present = !read_line(GPIOC, DS18B20_Pin); // LOW = sensor found
-
-	delay_us(410);
-	return present;
-}
-
-// Write one bit
-static void ow_write_bit(bool bit)
-{
-	HAL_GPIO_WritePin(GPIOC, DS18B20_Pin, GPIO_PIN_RESET);
-	if (bit) {
-		delay_us(5);
-		HAL_GPIO_WritePin(GPIOC, DS18B20_Pin, GPIO_PIN_SET);
-		delay_us(55);
-	}
-	else {
-		delay_us(60);
-		HAL_GPIO_WritePin(GPIOC, DS18B20_Pin, GPIO_PIN_SET);
-		delay_us(5);
-	}
-}
-// Read one bit
-static bool ow_read_bit(void)
-{
-    HAL_GPIO_WritePin(GPIOC, DS18B20_Pin, GPIO_PIN_RESET);
-    delay_us(3);
-
-    HAL_GPIO_WritePin(GPIOC, DS18B20_Pin, GPIO_PIN_SET);
-    delay_us(10);
-
-    bool bit = read_line(GPIOC, DS18B20_Pin);
-
-    delay_us(47);
-    return bit;
-}
-
-// Write one byte
-static void ow_write_byte(uint8_t byte)
-{
-	for (int i=0; i<8; i++) {
-		ow_write_bit((byte >> i) & 1U == 1);
-	}
-}
-
-// Read one byte
-static uint8_t ow_read_byte(void)
-{
-	uint8_t byte = 0;
-	for (int i = 0; i<8; i++){
-		if (ow_read_bit()) {
-			byte |= (uint8_t)(1U << i);
-		}
-	}
-	return byte;
-}
-
-// Read scratchpad on the sensor
-static bool read_scratchpad(uint8_t scratchpad[9]){
-	if (!ow_reset()) return false;
-
-	ow_write_byte(0xCC);
-	ow_write_byte(0xBE);
-
-	for (int i = 0; i < 9; i++) {
-		scratchpad[i] = ow_read_byte();
-	}
-	return crc8(scratchpad, 8) == scratchpad[8];
-}
-
-// Measure the temperature
-static bool read_temperature(int32_t *centi_c)
-{
-	if (!ow_reset()) return false;
-	ow_write_byte(0xCC);
-	ow_write_byte(0x44);
-
-	HAL_Delay(750);
-
-	uint8_t scratchpad[9];
-	for (int attempt = 0; attempt < 3; attempt ++){
-		if (read_scratchpad(scratchpad)) {
-			int16_t raw = (int16_t)((scratchpad[1] << 8) | scratchpad[0]);
-			*centi_c = ((int32_t)raw * 100) / 16;
-
-			return true;
-		}
-		uart_printf("read_temperature retry\n\r");
-	}
-    uart_printf("temperature sensor did not answer\n\r");
-
-   	return false;
-}
-
 
 /* USER CODE END PFP */
 
@@ -244,6 +125,52 @@ int main(void)
   /* USER CODE BEGIN WHILE */
 	while(1) {
 
+		switch (ds18b20_read_temperature(&centi_c)) {
+			case DS18B20_OK:
+			{
+				const char *sign = (centi_c < 0) ? "-" : "";
+				uint32_t mag = (centi_c < 0) ? (uint32_t)(-(centi_c + 1)) + 1U : (uint32_t)centi_c;
+				uart_printf("temp: %s%lu.%02lu C\r\n",
+					sign,
+					(unsigned long)(mag / 100U),
+					(unsigned long)(mag % 100U)
+				);
+				break;
+			}
+			case DS18B20_ERR_BAD_SCRATCHPAD:
+				uart_printf("DS18B20_ERR_BAD_SCRATCHPAD\r\n");
+				break;
+
+			case DS18B20_ERR_BUS_OPEN:
+				uart_printf("DS18B20_ERR_BUS_OPEN\r\n");
+				break;
+
+			case DS18B20_ERR_BUS_STUCK_LOW:
+				uart_printf("DS18B20_ERR_BUS_STUCK_LOW\r\n");
+				break;
+
+			case DS18B20_ERR_CRC:
+				uart_printf("DS18B20_ERR_CRC\r\n");
+				break;
+
+			case DS18B20_ERR_NO_PRESENCE:
+				uart_printf("DS18B20_ERR_NO_PRESENCE\r\n");
+				break;
+
+			case DS18B20_ERR_NULL:
+				uart_printf("DS18B20_ERR_NULL\r\n");
+				break;
+
+			case DS18B20_ERR_TEMP_OUTSIDE_RANGE:
+				uart_printf("DS18B20_ERR_TEMP_OUTSIDE_RANGE\r\n");
+				break;
+
+			default:
+				uart_printf("something went wrong\r\n");
+		}
+
+
+	/*
 		while (uart_rx_poll(cmd, sizeof(cmd)))
 		{
 			uart_printf("RX: [%s] drop=%lu err=%lu\r\n",
@@ -252,16 +179,7 @@ int main(void)
 				(unsigned long)uart_rx_errors()
 			);
 		}
-	  /*
-	  if (read_temperature(&centi_c)) {
-		  uart_printf("\r\ntemp: %ld", (long)centi_c);
-		  uart_printf(" rx_dropped: %ld", (long)rx_dropped);
-		  uart_printf(" head: %ld", (long)head);
-		  uart_printf(" tail: %ld\r\n", (long)tail);
-	  }
-	  else {
-		  uart_printf("error!");
-	  } */
+	*/
 
     /* USER CODE END WHILE */
 

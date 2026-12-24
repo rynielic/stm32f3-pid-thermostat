@@ -1,5 +1,5 @@
-#ifndef INC_UART_RX_H_
-#define INC_UART_RX_H_
+#ifndef UART_RX_H
+#define UART_RX_H
 
 #include <stdbool.h>
 #include <stddef.h>

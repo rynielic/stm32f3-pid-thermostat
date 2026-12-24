@@ -1,9 +1,9 @@
+#include "uart_rx.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
 #include "main.h"
-#include "uart_rx.h"
 
 extern UART_HandleTypeDef huart1;
 
@@ -17,7 +17,8 @@ static bool overflow_flag;
 static uint8_t rx_byte;
 static size_t line_len;
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
 	if (huart->Instance == USART1) {
 		uint32_t next = (head + 1U) % RX_BUFFER_SIZE;
 		if (tail != next) {
@@ -31,7 +32,8 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 	}
 }
 
-void uart_rx_start(void){
+void uart_rx_start(void)
+{
 	tail = 0U;
 	head = 0U;
 	line_len = 0U;
@@ -41,21 +43,24 @@ void uart_rx_start(void){
 	HAL_UART_Receive_IT(&huart1, &rx_byte, 1);
 }
 
-static bool uart_get(uint8_t *byte){
+static bool uart_get(uint8_t *byte)
+{
 	if (tail == head) return false;
 	*byte = rx_buffer[tail];
 	tail = (tail + 1U) % RX_BUFFER_SIZE;
 	return true;
 }
 
-void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
 	if (huart->Instance == USART1) {
 		error_count += 1;
 		HAL_UART_Receive_IT(huart, &rx_byte, 1);
 	}
 }
 
-bool uart_rx_poll(char *out, size_t out_size) {
+bool uart_rx_poll(char *out, size_t out_size)
+{
 	// Prevent wrong caller pass
 	if (out == NULL || out_size == 0) return false;
 
@@ -92,10 +97,12 @@ bool uart_rx_poll(char *out, size_t out_size) {
 	return false;
 }
 
-uint32_t uart_rx_dropped(void) {
+uint32_t uart_rx_dropped(void)
+{
 	return rx_dropped;
 }
 
-uint32_t uart_rx_errors(void) {
+uint32_t uart_rx_errors(void)
+{
 	return error_count;
 }
