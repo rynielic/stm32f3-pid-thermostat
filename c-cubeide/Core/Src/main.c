@@ -103,21 +103,10 @@ int main(void)
 	HAL_TIM_Base_Start(&htim6);
 
 	int32_t centi_c;
-	char cmd[UART_RX_LINE_SIZE];
+	// char cmd[UART_RX_LINE_SIZE];
 
 	uart_rx_start();
 	uart_printf("uart_rx test ready\r\n");
-
-//	int total_errors = 0;
-//	const int iterations = 100000;
-//
-//	uart_printf("total errors: %lu \n\r", (long)total_errors);
-//	for (int i = 0; i < iterations; i++) {
-//		if (!read_temperature(&centi_c)) {
-//			total_errors ++;
-//		}
-//	}
-//	uart_printf("total errors: %lu \n\r", (long)total_errors);
 
   /* USER CODE END 2 */
 

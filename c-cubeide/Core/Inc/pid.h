@@ -1,6 +1,8 @@
 #ifndef PID_H
 #define PID_H
 
+#include <stdbool.h>
+
 struct Pid {
 	float kp;
 	float ki;
@@ -8,6 +10,7 @@ struct Pid {
 	float setpoint;
 	float previous_error;
 	float integral;
+	bool has_prev;
 };
 
 struct Pid pid_new(float kp, float ki, float kd, float setpoint);

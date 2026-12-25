@@ -28,7 +28,7 @@ ds18b20_status_t ds18b20_parse(const uint8_t *buf, size_t len, int32_t *out_cent
 	if (crc8(buf, 8) != buf[8]){
 		return DS18B20_ERR_CRC;
 	}
-	if (((buf[4] & 0x9F) != 0x1F) || (buf[5] != 0xFFU) || (buf[7] != 0x10U)) {
+	if (((buf[4] & 0x9FU) != 0x1FU) || (buf[5] != 0xFFU) || (buf[7] != 0x10U)) {
 		return DS18B20_ERR_BAD_SCRATCHPAD;
 	}
 
